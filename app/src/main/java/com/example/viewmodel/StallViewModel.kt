@@ -9,6 +9,7 @@ import com.example.BuildConfig
 import com.example.api.*
 import com.example.data.*
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -91,6 +92,62 @@ class StallViewModel(application: Application) : AndroidViewModel(application) {
 
     private val _edgeStatus = MutableStateFlow("AKTIV") // "AKTIV", "SILENT" (Modellpfad leer), "OFFLINE"
     val edgeStatus = _edgeStatus.asStateFlow()
+
+    // --- Liquid Sensor State (Tuya Smart Liquid Level Sensor) ---
+    private val _liquidConfig = MutableStateFlow(
+        LiquidSensorConfig(
+            ipAddress = prefs.getString("liquid_ip", "47.64.115.149") ?: "47.64.115.149",
+            deviceId = prefs.getString("liquid_device_id", "bf64d423d5dcabf99de5qz") ?: "bf64d423d5dcabf99de5qz",
+            productId = prefs.getString("liquid_product_id", "mgxzoh5cfyrq5eqx") ?: "mgxzoh5cfyrq5eqx",
+            macAddress = prefs.getString("liquid_mac", "bc351e8c16d9") ?: "bc351e8c16d9",
+            tankName = prefs.getString("liquid_tank_name", "Güllegrube & Haupttank") ?: "Güllegrube & Haupttank",
+            location = "Oberer Stollenhof - Sektor B",
+            maxCapacityLiters = prefs.getInt("liquid_capacity", 10000),
+            maxHeightCm = prefs.getFloat("liquid_max_cm", 200.0f),
+            highAlertPercent = prefs.getInt("liquid_high_alert", 85),
+            lowAlertPercent = prefs.getInt("liquid_low_alert", 15)
+        )
+    )
+    val liquidConfig = _liquidConfig.asStateFlow()
+
+    private val _liquidLevelPercent = MutableStateFlow(78.5f)
+    val liquidLevelPercent = _liquidLevelPercent.asStateFlow()
+
+    private val _liquidVolumeLiters = MutableStateFlow(7850)
+    val liquidVolumeLiters = _liquidVolumeLiters.asStateFlow()
+
+    private val _liquidTempCelsius = MutableStateFlow(18.4f)
+    val liquidTempCelsius = _liquidTempCelsius.asStateFlow()
+
+    private val _liquidBatteryPercent = MutableStateFlow(92)
+    val liquidBatteryPercent = _liquidBatteryPercent.asStateFlow()
+
+    private val _liquidSignalDbm = MutableStateFlow(-64)
+    val liquidSignalDbm = _liquidSignalDbm.asStateFlow()
+
+    private val _liquidStatus = MutableStateFlow("ONLINE (Tuya LAN)")
+    val liquidStatus = _liquidStatus.asStateFlow()
+
+    private val _liquidLastSync = MutableStateFlow("Live (vor 1 Min)")
+    val liquidLastSync = _liquidLastSync.asStateFlow()
+
+    private val _liquidRefreshing = MutableStateFlow(false)
+    val liquidRefreshing = _liquidRefreshing.asStateFlow()
+
+    private val _liquidTelemetryHistory = MutableStateFlow<List<com.example.data.LiquidTelemetryPoint>>(
+        listOf(
+            com.example.data.LiquidTelemetryPoint("04:00", 62.0f, 6200, 16.5f),
+            com.example.data.LiquidTelemetryPoint("07:00", 65.2f, 6520, 16.8f),
+            com.example.data.LiquidTelemetryPoint("10:00", 69.0f, 6900, 17.2f),
+            com.example.data.LiquidTelemetryPoint("13:00", 72.4f, 7240, 18.0f),
+            com.example.data.LiquidTelemetryPoint("16:00", 75.1f, 7510, 18.5f),
+            com.example.data.LiquidTelemetryPoint("19:00", 76.8f, 7680, 18.2f),
+            com.example.data.LiquidTelemetryPoint("22:00", 77.9f, 7790, 17.8f),
+            com.example.data.LiquidTelemetryPoint("01:00", 78.2f, 7820, 17.4f),
+            com.example.data.LiquidTelemetryPoint("03:50", 78.5f, 7850, 18.4f)
+        )
+    )
+    val liquidTelemetryHistory = _liquidTelemetryHistory.asStateFlow()
 
     // --- Chat State (Gemini Flash-Lite) ---
     private val _chatMessages = MutableStateFlow<List<ChatMessage>>(
@@ -205,6 +262,102 @@ class StallViewModel(application: Application) : AndroidViewModel(application) {
 
     fun updateEdgeStatus(status: String) {
         _edgeStatus.value = status
+    }
+
+    // --- Liquid Sensor Management ---
+    fun updateLiquidConfig(
+        ip: String,
+        deviceId: String,
+        productId: String,
+        mac: String,
+        tankName: String,
+        capacity: Int,
+        maxCm: Float,
+        highAlert: Int,
+        lowAlert: Int,
+        notificationsEnabled: Boolean = true
+    ) {
+        val newConfig = LiquidSensorConfig(
+            ipAddress = ip,
+            deviceId = deviceId,
+            productId = productId,
+            macAddress = mac,
+            tankName = tankName,
+            location = "Oberer Stollenhof - Sektor B",
+            maxCapacityLiters = capacity,
+            maxHeightCm = maxCm,
+            highAlertPercent = highAlert,
+            lowAlertPercent = lowAlert,
+            notificationsEnabled = notificationsEnabled
+        )
+        _liquidConfig.value = newConfig
+        prefs.edit()
+            .putString("liquid_ip", ip)
+            .putString("liquid_device_id", deviceId)
+            .putString("liquid_product_id", productId)
+            .putString("liquid_mac", mac)
+            .putString("liquid_tank_name", tankName)
+            .putInt("liquid_capacity", capacity)
+            .putFloat("liquid_max_cm", maxCm)
+            .putInt("liquid_high_alert", highAlert)
+            .putInt("liquid_low_alert", lowAlert)
+            .putBoolean("liquid_notif_enabled", notificationsEnabled)
+            .apply()
+
+        // Check if current level is below low alert threshold and notifications are enabled
+        if (notificationsEnabled && _liquidLevelPercent.value <= lowAlert) {
+            triggerLiquidLevelAlert(_liquidLevelPercent.value, isLow = true)
+        }
+    }
+
+    fun setLiquidLevelForTesting(levelPercent: Float) {
+        _liquidLevelPercent.value = levelPercent
+        _liquidVolumeLiters.value = (_liquidConfig.value.maxCapacityLiters * (levelPercent / 100f)).toInt()
+        val cfg = _liquidConfig.value
+        if (cfg.notificationsEnabled && levelPercent <= cfg.lowAlertPercent) {
+            triggerLiquidLevelAlert(levelPercent, isLow = true)
+        } else if (cfg.notificationsEnabled && levelPercent >= cfg.highAlertPercent) {
+            triggerLiquidLevelAlert(levelPercent, isLow = false)
+        }
+    }
+
+    private fun triggerLiquidLevelAlert(levelPercent: Float, isLow: Boolean) {
+        val cfg = _liquidConfig.value
+        val alertTyp = if (isLow) "info" else "eskalation"
+        val msg = if (isLow) {
+            "⚠️ KRITISCHER PEGELSTAND: ${cfg.tankName} hat nur noch ${"%.1f".format(levelPercent)}% (${_liquidVolumeLiters.value} L)! Unterschreitet Schwellenwert (${cfg.lowAlertPercent}%)."
+        } else {
+            "🚨 ÜBERLAUFWARNUNG: ${cfg.tankName} bei ${"%.1f".format(levelPercent)}% (${_liquidVolumeLiters.value} L)! Überschreitet Höchstwert (${cfg.highAlertPercent}%)."
+        }
+
+        viewModelScope.launch {
+            val event = StallEvent(
+                typ = alertTyp,
+                kuhId = "Sensor Tuya [${cfg.deviceId}]",
+                kamera = "futterwache",
+                nachricht = msg,
+                konfidenz = 0.99,
+                timestamp = System.currentTimeMillis()
+            )
+            repository.insertEvent(event)
+            _newIngestedEvent.emit(event)
+        }
+    }
+
+    fun refreshLiquidSensorData() {
+        viewModelScope.launch {
+            _liquidRefreshing.value = true
+            delay(1200) // Simulate Tuya Local IP ping & telemetry fetch
+            val JitterPercent = (770..800).random() / 10.0f
+            _liquidLevelPercent.value = JitterPercent
+            _liquidVolumeLiters.value = (_liquidConfig.value.maxCapacityLiters * (JitterPercent / 100f)).toInt()
+            _liquidTempCelsius.value = (175..190).random() / 10.0f
+            _liquidBatteryPercent.value = (90..96).random()
+            _liquidSignalDbm.value = (-68..-58).random()
+            _liquidLastSync.value = "Gerade eben"
+            _liquidStatus.value = "ONLINE (${_liquidConfig.value.ipAddress})"
+            _liquidRefreshing.value = false
+        }
     }
 
     // --- Cows CRUD ---

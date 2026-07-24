@@ -2147,6 +2147,11 @@ fun BentoRealTimeSensorAlertsCard(
         }
     }
 
+    val liquidLevelPercent by viewModel.liquidLevelPercent.collectAsState()
+    val liquidConfig by viewModel.liquidConfig.collectAsState()
+    val liquidStatus by viewModel.liquidStatus.collectAsState()
+    val liquidBattery by viewModel.liquidBatteryPercent.collectAsState()
+
     Card(
         modifier = modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = Color.White),
@@ -2217,6 +2222,17 @@ fun BentoRealTimeSensorAlertsCard(
                         "Schrittfrequenz" to "${String.format(Locale.US, "%.1f", simulatedStepsFactor)}x",
                         "Aufsprünge" to "$simulatedMountings",
                         "Brunst-Index" to if (isZeldaEstrus) "SEHR HOCH" else "Niedrig"
+                    )
+                )
+
+                TelemetryRow(
+                    cowName = "Tuya Sensor [${liquidConfig.deviceId.take(8)}...]",
+                    focusType = "Güllegrube Pegel",
+                    isActiveWarning = liquidLevelPercent <= liquidConfig.lowAlertPercent || liquidLevelPercent >= liquidConfig.highAlertPercent,
+                    metrics = listOf(
+                        "Pegelstand" to "${String.format(Locale.US, "%.1f", liquidLevelPercent)}%",
+                        "Batterie" to "$liquidBattery%",
+                        "Status" to "ONLINE"
                     )
                 )
             }

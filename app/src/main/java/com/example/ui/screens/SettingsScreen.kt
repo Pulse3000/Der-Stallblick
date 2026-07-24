@@ -36,6 +36,8 @@ fun SettingsScreen(
     val cooldownMinutes by viewModel.cooldownMinutes.collectAsState()
     val edgeStatus by viewModel.edgeStatus.collectAsState()
     val selectedTheme by viewModel.selectedTheme.collectAsState()
+    val liquidConfig by viewModel.liquidConfig.collectAsState()
+    val liquidLevelPercent by viewModel.liquidLevelPercent.collectAsState()
 
     var hostInput by remember { mutableStateOf(edgeHost) }
     var tokenInput by remember { mutableStateOf(edgeToken) }
@@ -43,6 +45,7 @@ fun SettingsScreen(
     var showApiKey by remember { mutableStateOf(false) }
 
     var saveStatusMsg by remember { mutableStateOf<String?>(null) }
+    var showLiquidConfigDialog by remember { mutableStateOf(false) }
 
     LazyColumn(
         modifier = modifier
@@ -498,6 +501,99 @@ fun SettingsScreen(
             }
         }
 
+        // --- Liquid Sensor Alert Configuration Card ---
+        item {
+            Card(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("liquid_sensor_config_card"),
+                elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.WaterDrop,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                        Text(
+                            text = "Flüssigkeitssensor & Pegel-Alarme",
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                        )
+                    }
+
+                    Text(
+                        text = "Konfiguriere Schwellenwerte für den Tuya Flüssigkeitssensor (Device ID: ${liquidConfig.deviceId}). Erhalte automatische Benachrichtigungen, wenn der Pegel einen kritischen Tiefstand erreicht.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Color.Gray
+                    )
+
+                    // Current Threshold Status summary
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                        ),
+                        shape = RoundedCornerShape(10.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(12.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column {
+                                Text(
+                                    text = "Aktueller Pegel: ${"%.1f".format(liquidLevelPercent)}%",
+                                    style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold)
+                                )
+                                Text(
+                                    text = "Alarm bei: ≤ ${liquidConfig.lowAlertPercent}% (Tief) | ≥ ${liquidConfig.highAlertPercent}% (Hoch)",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(
+                                        if (liquidConfig.notificationsEnabled) MaterialTheme.colorScheme.primaryContainer
+                                        else MaterialTheme.colorScheme.surfaceVariant
+                                    )
+                                    .padding(horizontal = 8.dp, vertical = 4.dp)
+                            ) {
+                                Text(
+                                    text = if (liquidConfig.notificationsEnabled) "Benachrichtigung AKTIV" else "INAKTIV",
+                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                    color = if (liquidConfig.notificationsEnabled) MaterialTheme.colorScheme.onPrimaryContainer
+                                    else MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                    }
+
+                    Button(
+                        onClick = { showLiquidConfigDialog = true },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("open_liquid_dialog_btn")
+                    ) {
+                        Icon(Icons.Default.Tune, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("Pegel-Schwellenwerte Konfigurieren")
+                    }
+                }
+            }
+        }
+
         // --- Database & Seed Reset Section ---
         item {
             Card(
@@ -549,4 +645,208 @@ fun SettingsScreen(
         // Spacing bottom
         item { Spacer(modifier = Modifier.height(48.dp)) }
     }
+
+    // --- Liquid Sensor Alert Dialog ---
+    if (showLiquidConfigDialog) {
+        LiquidSensorThresholdDialog(
+            viewModel = viewModel,
+            onDismiss = { showLiquidConfigDialog = false },
+            onSaved = { msg ->
+                saveStatusMsg = msg
+                showLiquidConfigDialog = false
+            }
+        )
+    }
+}
+
+@Composable
+private fun LiquidSensorThresholdDialog(
+    viewModel: StallViewModel,
+    onDismiss: () -> Unit,
+    onSaved: (String) -> Unit
+) {
+    val liquidConfig by viewModel.liquidConfig.collectAsState()
+
+    var lowAlertPercent by remember { mutableFloatStateOf(liquidConfig.lowAlertPercent.toFloat()) }
+    var highAlertPercent by remember { mutableFloatStateOf(liquidConfig.highAlertPercent.toFloat()) }
+    var notificationsEnabled by remember { mutableStateOf(liquidConfig.notificationsEnabled) }
+    var capacityLitersText by remember { mutableStateOf(liquidConfig.maxCapacityLiters.toString()) }
+    var tankNameText by remember { mutableStateOf(liquidConfig.tankName) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.WaterDrop,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary
+                )
+                Text(
+                    text = "Pegelstand-Alarme Konfigurieren",
+                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
+                )
+            }
+        },
+        text = {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                Text(
+                    text = "Gerät ID: ${liquidConfig.deviceId} • Tuya Smart Level Sensor",
+                    style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace),
+                    color = MaterialTheme.colorScheme.primary
+                )
+
+                OutlinedTextField(
+                    value = tankNameText,
+                    onValueChange = { tankNameText = it },
+                    label = { Text("Behälterbezeichnung") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth().testTag("liquid_tank_name_input")
+                )
+
+                // Critical Low Level Slider
+                Column {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Kritischer Tiefstand-Alarm",
+                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold)
+                        )
+                        Text(
+                            text = "≤ ${lowAlertPercent.toInt()}%",
+                            style = MaterialTheme.typography.titleMedium.copy(
+                                fontWeight = FontWeight.ExtraBold,
+                                color = Color(0xFFEF4444)
+                            )
+                        )
+                    }
+                    Text(
+                        text = "Benachrichtigung auslösen, wenn der Flüssigkeitspegel unter diesen Prozentwert fällt.",
+                        fontSize = 11.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Slider(
+                        value = lowAlertPercent,
+                        onValueChange = { lowAlertPercent = it },
+                        valueRange = 5f..40f,
+                        steps = 34,
+                        colors = SliderDefaults.colors(
+                            thumbColor = Color(0xFFEF4444),
+                            activeTrackColor = Color(0xFFEF4444)
+                        ),
+                        modifier = Modifier.testTag("low_alert_slider")
+                    )
+                }
+
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+
+                // High Alert Level Slider
+                Column {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Überlauf / Höchststand-Alarm",
+                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold)
+                        )
+                        Text(
+                            text = "≥ ${highAlertPercent.toInt()}%",
+                            style = MaterialTheme.typography.titleMedium.copy(
+                                fontWeight = FontWeight.ExtraBold,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        )
+                    }
+                    Slider(
+                        value = highAlertPercent,
+                        onValueChange = { highAlertPercent = it },
+                        valueRange = 60f..98f,
+                        steps = 37,
+                        modifier = Modifier.testTag("high_alert_slider")
+                    )
+                }
+
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+
+                // Notification Switch
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Echtzeit-Push-Benachrichtigung",
+                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold)
+                        )
+                        Text(
+                            text = "Sende Alarm im Dashboard & Telegram bei kritischen Pegelständen",
+                            fontSize = 11.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Switch(
+                        checked = notificationsEnabled,
+                        onCheckedChange = { notificationsEnabled = it },
+                        modifier = Modifier.testTag("liquid_notif_switch")
+                    )
+                }
+
+                // Test Trigger Button
+                OutlinedButton(
+                    onClick = {
+                        viewModel.setLiquidLevelForTesting(lowAlertPercent - 2.0f)
+                        onSaved("⚠️ Test-Tiefstand ausgelöst! Alarm im Dashboard registriert.")
+                    },
+                    modifier = Modifier.fillMaxWidth().testTag("test_liquid_alert_btn"),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFFEF4444))
+                ) {
+                    Icon(Icons.Default.NotificationsActive, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text("Tiefstand-Alarm Simulieren (${lowAlertPercent.toInt() - 2}%)")
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = {
+                    val cap = capacityLitersText.toIntOrNull() ?: liquidConfig.maxCapacityLiters
+                    viewModel.updateLiquidConfig(
+                        ip = liquidConfig.ipAddress,
+                        deviceId = liquidConfig.deviceId,
+                        productId = liquidConfig.productId,
+                        mac = liquidConfig.macAddress,
+                        tankName = tankNameText,
+                        capacity = cap,
+                        maxCm = liquidConfig.maxHeightCm,
+                        highAlert = highAlertPercent.toInt(),
+                        lowAlert = lowAlertPercent.toInt(),
+                        notificationsEnabled = notificationsEnabled
+                    )
+                    onSaved("Flüssigkeitssensor-Alarme gespeichert (Tiefstand: ${lowAlertPercent.toInt()}%)!")
+                },
+                modifier = Modifier.testTag("save_liquid_config_btn")
+            ) {
+                Text("Speichern")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Abbrechen")
+            }
+        }
+    )
 }

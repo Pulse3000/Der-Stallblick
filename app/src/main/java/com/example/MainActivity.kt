@@ -65,7 +65,9 @@ fun StallblickApp(viewModel: StallViewModel) {
 
                 val navItems = listOf(
                     NavItem("dashboard", "KI-Wache", Icons.Default.Dns, Icons.Outlined.Dns),
+                    NavItem("livecam", "Live-Cam", Icons.Default.Videocam, Icons.Outlined.Videocam),
                     NavItem("herd", "Herde", Icons.Default.Pets, Icons.Outlined.Pets),
+                    NavItem("liquid", "Pegelstand", Icons.Default.Opacity, Icons.Outlined.Opacity),
                     NavItem("diagnose", "KI-Diagnose", Icons.Default.Psychology, Icons.Outlined.Psychology),
                     NavItem("chat", "Assistent", Icons.Default.SmartToy, Icons.Outlined.SmartToy),
                     NavItem("settings", "Konfig.", Icons.Default.Settings, Icons.Outlined.Settings)
@@ -113,8 +115,14 @@ fun StallblickApp(viewModel: StallViewModel) {
             composable("dashboard") {
                 DashboardScreen(viewModel = viewModel)
             }
+            composable("livecam") {
+                CameraScreen(viewModel = viewModel)
+            }
             composable("herd") {
                 HerdScreen(viewModel = viewModel)
+            }
+            composable("liquid") {
+                LiquidSensorScreen(viewModel = viewModel)
             }
             composable("diagnose") {
                 DiagnoseScreen(viewModel = viewModel)
