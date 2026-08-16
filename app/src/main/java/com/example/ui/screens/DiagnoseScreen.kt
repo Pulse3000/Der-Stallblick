@@ -326,7 +326,7 @@ fun DiagnoseScreen(
                                 ) {
                                     listOf(
                                         "futterwache" to "Kam 1: Futterwache",
-                                        "stallwache" to "Kam 2: Stallbox",
+                                        "stallwache" to "Kam 2: Abkalbebox",
                                         "ruhebereich" to "Box 3: Ruhe"
                                     ).forEach { (id, label) ->
                                         val isCamSelected = activeCameraFeed == id
@@ -640,12 +640,12 @@ fun DiagnoseScreen(
                             if (useLiveCameraFeed && capturedImageBase64 != null) {
                                 val camLabel = when (activeCameraFeed) {
                                     "futterwache" -> "Kamera 1: Futterwache (Live-Snapshot)"
-                                    "stallwache" -> "Kamera 2: Stallbox (Live-Snapshot)"
+                                    "stallwache" -> "Kamera 2: Abkalbebox (Live-Snapshot)"
                                     else -> "Ruhebereich (Live-Snapshot)"
                                 }
                                 val dynamicDesc = when (activeCameraFeed) {
-                                    "futterwache" -> "Live-Snapshot von Kamera 1: Futterwache (API-Route /api/stallbox/stream). Futtertisch & Laufgang. Zwei Kühe überlappen sich im Bild (Zelda Kuh #103 springt auf Alma Kuh #18 auf). YOLO-Detektionen zeigen Rumpfüberlappung IoU 0.22 seit mehreren Sekunden."
-                                    "stallwache" -> "Live-Snapshot von Kamera 2: Stallbox (API-Route /api/futterwache/stream). Abkalbebereich. Eine Kuh (Berta Kuh #42) steht unruhig im Stroh. YOLOv8-Pose hat einen erhöhten Schwanzwinkel von 47.5° gemessen."
+                                    "futterwache" -> "Live-Snapshot von Kamera 1: Futterwache (API-Route /api/abkalbebox/stream). Futtertisch & Laufgang. Zwei Kühe überlappen sich im Bild (Zelda Kuh #103 springt auf Alma Kuh #18 auf). YOLO-Detektionen zeigen Rumpfüberlappung IoU 0.22 seit mehreren Sekunden."
+                                    "stallwache" -> "Live-Snapshot von Kamera 2: Abkalbebox (API-Route /api/futterwache/stream). Abkalbebereich. Eine Kuh (Berta Kuh #42) steht unruhig im Stroh. YOLOv8-Pose hat einen erhöhten Schwanzwinkel von 47.5° gemessen."
                                     else -> "Live-Snapshot vom Ruhebereich. Die Kühe liegen friedlich im Liegebereich, atmen ruhig und kauen wieder."
                                 }
                                 val fullDesc = "$dynamicDesc\nFrage des Landwirts: ${customNotes.ifEmpty { "Keine Zusatzfragen." }}"

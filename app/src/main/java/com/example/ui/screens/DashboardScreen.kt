@@ -2664,7 +2664,7 @@ fun BarnLiveStreamFeedContainer(
 
             Spacer(modifier = Modifier.height(10.dp))
 
-            // Stall Selector Tabs (futterwache vs stallbox mapping vs CameraX)
+            // Stall Selector Tabs (futterwache vs abkalbebox mapping vs CameraX)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -2679,7 +2679,7 @@ fun BarnLiveStreamFeedContainer(
                 )
                 StallTabButton(
                     id = 2,
-                    label = "Cam 2: Stallbox",
+                    label = "Cam 2: Abkalbebox",
                     icon = Icons.Default.Videocam,
                     isSelected = selectedStall == 2,
                     onClick = { selectedStall = 2 },
@@ -2755,7 +2755,7 @@ fun BarnLiveStreamFeedContainer(
                                 }
                             }
                             2 -> {
-                                // Kamera 2: Stallbox (Berta calving)
+                                // Kamera 2: Abkalbebox (Berta calving)
                                 drawCowSkeletalPose(
                                     width = width,
                                     height = height,
@@ -2862,7 +2862,7 @@ fun BarnLiveStreamFeedContainer(
                     Text(
                         text = when (selectedStall) {
                             1 -> "Kamera 1: Futterwache"
-                            else -> "Kamera 2: Stallbox"
+                            else -> "Kamera 2: Abkalbebox"
                         },
                         color = Color.White,
                         fontWeight = FontWeight.Bold,
@@ -2871,7 +2871,7 @@ fun BarnLiveStreamFeedContainer(
                     Text(
                         text = when (selectedStall) {
                             1 -> "Route: /api/futterwache/stream"
-                            else -> "Route: /api/stallbox/stream"
+                            else -> "Route: /api/abkalbebox/stream"
                         },
                         color = Color(0xFF64B5F6),
                         fontWeight = FontWeight.Bold,
@@ -3394,13 +3394,13 @@ fun BarnLiveStreamFeedContainer(
                     if (selectedStall == 1) {
                         viewModel.analyzeCameraFrame(
                             "futterwache",
-                            "Live-Stream Kamera 1: Futterwache (API-Route /api/stallbox/stream). Futtertisch & Laufgang. Zwei Kühe überlappen sich (Kuh #103 Zelda zeigt Aufsprungverhalten auf eine andere Kuh), was auf Brunstverhalten hindeutet.",
+                            "Live-Stream Kamera 1: Futterwache (API-Route /api/abkalbebox/stream). Futtertisch & Laufgang. Zwei Kühe überlappen sich (Kuh #103 Zelda zeigt Aufsprungverhalten auf eine andere Kuh), was auf Brunstverhalten hindeutet.",
                             null
                         )
                     } else {
                         viewModel.analyzeCameraFrame(
                             "stallwache",
-                            "Live-Stream Kamera 2: Stallbox (API-Route /api/futterwache/stream). Abkalbebereich. Eine schwarzbunte Holsteinkuh (Berta) wird beobachtet. Ihr Schwanzwinkel liegt aktuell bei 49.5° (erhöht), was auf Wehentätigkeit hindeutet.",
+                            "Live-Stream Kamera 2: Abkalbebox (API-Route /api/futterwache/stream). Abkalbebereich. Eine schwarzbunte Holsteinkuh (Berta) wird beobachtet. Ihr Schwanzwinkel liegt aktuell bei 49.5° (erhöht), was auf Wehentätigkeit hindeutet.",
                             null
                         )
                     }
