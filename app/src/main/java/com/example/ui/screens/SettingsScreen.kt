@@ -204,7 +204,7 @@ fun SettingsScreen(
                                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
                                     ) {
                                         Text(
-                                            text = "/api/stallbox/stream",
+                                            text = "/api/abkalbebox/stream",
                                             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
                                             fontSize = 8.sp,
                                             fontFamily = FontFamily.Monospace,
@@ -221,7 +221,7 @@ fun SettingsScreen(
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Column {
-                                        Text("Kamera 2: Stallbox", style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold))
+                                        Text("Kamera 2: Abkalbebox", style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold))
                                         Text("Physische Cam am Abkalbebereich", fontSize = 9.sp, color = Color.Gray)
                                     }
                                     Surface(

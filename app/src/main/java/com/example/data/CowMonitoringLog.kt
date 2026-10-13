@@ -26,7 +26,7 @@ data class CowMonitoringLog(
                     eventType = "Calving",
                     status = "Critical",
                     cowId = "Kuh #42",
-                    cameraLocation = "Stallbox 1",
+                    cameraLocation = "Abkalbebox 1",
                     description = "Schwanzwinkel > 45° in 28% der Frames. Fruchtblasen-Austreibung erkannt.",
                     confidence = 0.92,
                     isAlert = true
@@ -37,7 +37,7 @@ data class CowMonitoringLog(
                     eventType = "Calving",
                     status = "Active",
                     cowId = "Kuh #42",
-                    cameraLocation = "Stallbox 1",
+                    cameraLocation = "Abkalbebox 1",
                     description = "Kalbeverdacht: Erhöhte Unruhe und Schwanzanhebung registriert.",
                     confidence = 0.85,
                     isAlert = true
@@ -70,7 +70,7 @@ data class CowMonitoringLog(
                     eventType = "Calving",
                     status = "Resolved",
                     cowId = "Kuh #12",
-                    cameraLocation = "Stallbox 2",
+                    cameraLocation = "Abkalbebox 2",
                     description = "Erfolgreiche Kalbung ohne Komplikationen abgeschlossen. Kalb wohlauf.",
                     confidence = 0.98,
                     isAlert = false

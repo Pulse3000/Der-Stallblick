@@ -649,7 +649,7 @@ fun HerdScreen(
                                             color = MaterialTheme.colorScheme.primary
                                         )
                                         val desc = when (cow.status) {
-                                            "Kalbeverdacht" -> "Frühzeitige Wehensignale detektiert. Die Kuh hebt statistisch häufiger den Schwanz an. Kamera 2 (Stallbox) überwacht die Kuh mit hoher Sensitivität."
+                                            "Kalbeverdacht" -> "Frühzeitige Wehensignale detektiert. Die Kuh hebt statistisch häufiger den Schwanz an. Kamera 2 (Abkalbebox) überwacht die Kuh mit hoher Sensitivität."
                                             "Austreibung" -> "Akute Geburtsphase! Fruchtblase oder Kälberfüße wurden per YOLOv8-Pose erkannt. Sofortige Kontrolle im Stall oder Live-Stream überprüfen!"
                                             "Brunstverdacht" -> "Brunstaktivität detektiert. Die Kuh zeigt deutliches Aufsprungverhalten auf Herdengenossen. Optimales Besamungszeitfenster ist aktiv."
                                             "Trächtig" -> "Kuh ist trächtig. Trächtigkeit verläuft planmäßig. Voraussichtlicher Abkalbetermin ist am ${cow.calvingDueDate}."
@@ -1389,7 +1389,7 @@ fun HerdScreenLiveCameraSection(viewModel: StallViewModel) {
                             )
                         }
                         Text(
-                            text = "Visuelle Echtzeitüberwachung von Futterwache & Abkalbe-Stallbox.",
+                            text = "Visuelle Echtzeitüberwachung von Futterwache & Abkalbebox.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -1493,7 +1493,7 @@ fun SimulatedLiveStreamPlayer(
             ) {
                 Icon(Icons.Default.Videocam, contentDescription = null, modifier = Modifier.size(16.dp))
                 Spacer(modifier = Modifier.width(4.dp))
-                Text("Kamera 2: Stallbox", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text("Kamera 2: Abkalbebox", fontSize = 11.sp, fontWeight = FontWeight.Bold)
             }
         }
 
@@ -1615,13 +1615,13 @@ fun SimulatedLiveStreamPlayer(
                     .padding(horizontal = 8.dp, vertical = 4.dp)
             ) {
                 Text(
-                    text = if (selectedStall == 1) "Kamera 1: Futterwache" else "Kamera 2: Stallbox",
+                    text = if (selectedStall == 1) "Kamera 1: Futterwache" else "Kamera 2: Abkalbebox",
                     color = Color.White,
                     fontWeight = FontWeight.Bold,
                     fontSize = 10.sp
                 )
                 Text(
-                    text = if (selectedStall == 1) "Route: /api/futterwache/stream" else "Route: /api/stallbox/stream",
+                    text = if (selectedStall == 1) "Route: /api/futterwache/stream" else "Route: /api/abkalbebox/stream",
                     color = Color(0xFF64B5F6),
                     fontWeight = FontWeight.Bold,
                     fontFamily = FontFamily.Monospace,
